@@ -48,7 +48,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:44px}
 .meter i{position:absolute;inset:0 auto 0 0;width:0;background:var(--pink2);border-radius:7px;transition:width .08s}
 .meter u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--lime)}
 .select{display:flex;gap:8px;flex-wrap:wrap}
-.select label{flex:1 1 30%;text-align:center;padding:10px 4px;border-radius:12px;background:#ffffff12;cursor:pointer;font-weight:700;font-size:14px;min-height:44px}
+.select label{flex:1 1 28%;text-align:center;padding:10px 4px;border-radius:12px;background:#ffffff12;cursor:pointer;font-weight:700;font-size:14px;min-height:44px}
 .select input{position:absolute;opacity:0}
 .select label:has(input:checked){background:var(--pink);color:#fff}
 .tip{font-size:13px;color:var(--mute);text-align:center;margin:0;max-width:400px}
@@ -93,8 +93,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:44px}
     <div class="row"><span>Fart style</span></div>
     <div class="select" id="style">
       <label><input type="radio" name="st" value="random" checked>Random</label>
+      <label><input type="radio" name="st" value="classic">Classic</label>
       <label><input type="radio" name="st" value="squeak">Squeaker</label>
       <label><input type="radio" name="st" value="rumble">Rumbler</label>
+      <label><input type="radio" name="st" value="wet">Wet</label>
+      <label><input type="radio" name="st" value="stutter">Stutter</label>
     </div>
     <div class="row"><span>Farts delivered</span><b id="count">0</b></div>
   </div>
@@ -124,34 +127,72 @@ function audio(){
   if(ctx.state!=='running')ctx.resume();
   return ctx;
 }
-function noiseBuf(c,sec){const b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 const R=(a,b)=>a+Math.random()*(b-a);
-function fart(kind){
-  const c=audio(); if(kind==='random')kind=Math.random()<.5?'squeak':'rumble';
-  const sq=kind==='squeak';
-  const dur=sq?R(.35,.9):R(.9,2.2), base=sq?R(120,190):R(55,85), t=c.currentTime+.02, N=256;
-  const freq=new Float32Array(N), amp=new Float32Array(N);
-  let ph=0, rate=R(14,28), wob=R(0,6);
-  for(let i=0;i<N;i++){
-    const x=i/(N-1), dt=dur/N;
-    rate+=R(-1.5,1.5); rate=Math.max(8,Math.min(40,rate)); ph+=2*Math.PI*rate*dt;
-    const flutter=.55+.45*Math.sin(ph);
-    const env=Math.min(1,x*18)*Math.pow(1-x,sq?.6:.35)*(x>.85&&!sq?R(.4,1):1);
-    amp[i]=Math.max(0,env*flutter*R(.8,1));
-    freq[i]=base*(1+.18*Math.sin(x*wob*6+R(-.2,.2)))*(1-(sq?-.25:.35)*x)*R(.96,1.04);
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4;
+// Each style: pitch range (Hz), length (s), how long the "flap" stays open per cycle,
+// pitch jitter, filter colour, wetness, number of bursts.
+const KINDS={
+  classic:{f:[70,115],dur:[.6,1.2],duty:[.3,.45],jit:.08,lp:1500,pk:220,wet:.15,segs:[1,1],end:[.7,.95]},
+  squeak: {f:[170,300],dur:[.3,.8],duty:[.15,.28],jit:.05,lp:3200,pk:900,wet:0,segs:[1,2],end:[1.05,1.5]},
+  rumble: {f:[42,68],dur:[1.2,2.4],duty:[.35,.55],jit:.13,lp:850,pk:150,wet:.1,segs:[1,2],end:[.65,.9]},
+  wet:    {f:[60,105],dur:[.6,1.3],duty:[.4,.6],jit:.22,lp:1500,pk:260,wet:1,segs:[1,2],end:[.7,1]},
+  stutter:{f:[80,150],dur:[.9,1.7],duty:[.25,.4],jit:.1,lp:1800,pk:300,wet:.2,segs:[3,6],end:[.8,1.2]}
+};
+function render(kind,sr){
+  const k=KINDS[kind], D=R(...k.dur), out=new Float32Array(Math.ceil(sr*(D+.25)));
+  const nSeg=Math.round(R(k.segs[0],k.segs[1]+.49));
+  // split the total length into bursts with short gaps between them
+  const w=Array.from({length:nSeg},(_,i)=>R(.5,1)*(i===nSeg-1?1.8:1)), ws=w.reduce((a,b)=>a+b,0);
+  const gap=nSeg>1?R(.03,.09):0, play=D-gap*(nSeg-1);
+  let pos=0;
+  w.forEach((wi,si)=>{
+    const L=Math.floor(sr*play*wi/ws), f0=R(...k.f)*(si?R(.85,1.2):1), f1=f0*R(...k.end);
+    const wobR=R(2,7), wobP=R(0,6), modR=R(3,9), modP=R(0,6), duty=R(...k.duty), loud=si===0?1:R(.6,1);
+    let i=0;
+    while(i<L){
+      const x=i/L, t=i/sr;
+      const f=(f0+(f1-f0)*x*x)*(1+.07*Math.sin(2*Math.PI*wobR*t+wobP));
+      const per=Math.max(8,Math.round(sr/(f*(1+k.jit*gauss()))));
+      const env=Math.min(1,t/.012)*Math.pow(1-x,.45)*(.72+.28*Math.sin(2*Math.PI*modR*t+modP))*loud;
+      if(Math.random()<.04+.1*x){i+=per;continue} // a missed flap: makes it ragged
+      const open=per*duty*R(.85,1.15), a=env*(1+.22*gauss());
+      for(let j=0;j<per&&pos+i+j<out.length;j++){
+        let v=0;
+        if(j<open){const u=j/open;v=Math.sin(Math.PI*Math.pow(u,.65));if(k.wet)v*=1-k.wet*.5+k.wet*Math.random()}
+        v+=(Math.random()*2-1)*.1*env; // breath turbulence
+        out[pos+i+j]+=a*v;
+      }
+      i+=per;
+    }
+    pos+=L+Math.floor(sr*gap);
+  });
+  // wet bubbles: tiny rising pops scattered through it
+  const pops=Math.round(k.wet*D*R(14,28));
+  for(let p=0;p<pops;p++){
+    const at=Math.floor(R(0,D*.95)*sr), fb=R(220,750), len=Math.floor(R(.01,.035)*sr), amp=R(.25,.7);
+    let ph=0;
+    for(let j=0;j<len&&at+j<out.length;j++){const u=j/len;ph+=2*Math.PI*fb*(1+.7*u)/sr;out[at+j]+=amp*Math.sin(ph)*Math.exp(-5*u)}
   }
-  const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueCurveAtTime(freq,t,dur);
-  const o2=c.createOscillator(); o2.type='square'; o2.frequency.setValueCurveAtTime(freq.map(f=>f*1.01),t,dur);
-  const n=c.createBufferSource(); n.buffer=noiseBuf(c,dur+.1);
-  const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=sq?900:350; bp.Q.value=1.2;
-  const ng=c.createGain(); ng.gain.value=sq?.25:.45;
-  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=sq?1800:700; lp.Q.value=6;
-  const g=c.createGain(); g.gain.value=0; g.gain.setValueCurveAtTime(amp,t,dur);
-  const comp=c.createDynamicsCompressor(); const out=c.createGain(); out.gain.value=1.6;
-  const mix=c.createGain(); mix.gain.value=.5;
-  o.connect(mix); o2.connect(mix); n.connect(bp).connect(ng).connect(mix);
-  mix.connect(lp).connect(g).connect(comp).connect(out).connect(c.destination);
-  [o,o2,n].forEach(s=>{s.start(t);s.stop(t+dur+.05)});
+  let m=0;for(const v of out)m=Math.max(m,Math.abs(v));
+  if(m>0)for(let i=0;i<out.length;i++)out[i]*=.95/m;
+  return out;
+}
+const kindList=Object.keys(KINDS);
+let lastKind='';
+function fart(kind){
+  const c=audio();
+  if(kind==='random'){do{kind=kindList[Math.floor(Math.random()*kindList.length)]}while(kind===lastKind)}
+  lastKind=kind;
+  const k=KINDS[kind], data=render(kind,c.sampleRate);
+  const buf=c.createBuffer(1,data.length,c.sampleRate); buf.getChannelData(0).set(data);
+  const src=c.createBufferSource(); src.buffer=buf;
+  const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=35;
+  const pk=c.createBiquadFilter(); pk.type='peaking'; pk.frequency.value=k.pk; pk.Q.value=1.1; pk.gain.value=7;
+  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=k.lp; lp.Q.value=.9;
+  const comp=c.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=4;
+  const out=c.createGain(); out.gain.value=1.8;
+  src.connect(hp).connect(pk).connect(lp).connect(comp).connect(out).connect(c.destination);
+  src.start();
   const cu=$('cush'); cu.classList.remove('puff','flat'); void cu.offsetWidth; cu.classList.add('puff');
   if(navigator.vibrate)navigator.vibrate([60,40,120,30,80]);
   count++; store.set('farts',count); $('count').textContent=count;
