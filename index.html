@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sit-to-Fart</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e8457a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gleeful prank, one big rubber object, no clutter
+   IDEA: a whoopee cushion — the phone becomes one
+   PICTURE: a large pink rubber cushion that puffs and deflates on each fart
+   COLOUR and TYPE: bubblegum pink cushion on deep plum, cream text; Baloo 2 + Nunito
+   LAYOUT: title, cushion, status, one big Arm button, sensitivity + live meter below */
+:root{--bg:#2a1030;--ink:#fff3e8;--pink:#e8457a;--pink2:#ff8fb1;--deep:#9c1f4c;--lime:#c8ff5a;--mute:#c9a9c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a1a52 0%,var(--bg) 60%);color:var(--ink);
+  font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:520px;margin:0 auto;padding:20px 20px 32px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100%}
+h1{font:800 clamp(34px,9vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;margin:8px 0 0;text-align:center;text-wrap:balance}
+.sub{margin:0;color:var(--mute);text-align:center;font-size:15px}
+.cush{width:min(78vw,340px);aspect-ratio:1.25;position:relative}
+.cush svg{width:100%;height:100%;overflow:visible}
+#body{transform-origin:50% 60%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.flat #body{transform:scale(1.08,.72)}
+.puff #body{animation:puff .9s ease-out}
+@keyframes puff{0%{transform:scale(1.15,.6)}30%{transform:scale(.92,1.08)}60%{transform:scale(1.04,.95)}100%{transform:scale(1)}}
+.cloud{opacity:0}
+.puff .cloud{animation:cloud 1.2s ease-out}
+@keyframes cloud{0%{opacity:.9;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(60px,-40px) scale(1.4)}}
+.status{font:700 20px/1.2 "Baloo 2",sans-serif;text-align:center;min-height:2.4em;margin:0}
+.status small{display:block;font:500 14px/1.4 Nunito,sans-serif;color:var(--mute)}
+button{font:800 22px/1 "Baloo 2",sans-serif;border:0;border-radius:999px;min-height:60px;padding:0 34px;cursor:pointer;
+  background:var(--pink);color:#fff;box-shadow:0 6px 0 var(--deep);width:100%;max-width:340px}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--mute);font-size:17px;min-height:48px}
+button.armed{background:#5b2b63;box-shadow:0 6px 0 #2e1033}
+.panel{width:100%;max-width:400px;background:#ffffff10;border-radius:18px;padding:16px 18px;display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+.row b{font:800 18px "Baloo 2",sans-serif}
+input[type=range]{width:100%;accent-color:var(--pink);height:44px}
+.meter{position:relative;height:14px;border-radius:7px;background:#ffffff18;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:var(--pink2);border-radius:7px;transition:width .08s}
+.meter u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--lime)}
+.select{display:flex;gap:8px;flex-wrap:wrap}
+.select label{flex:1 1 30%;text-align:center;padding:10px 4px;border-radius:12px;background:#ffffff12;cursor:pointer;font-weight:700;font-size:14px;min-height:44px}
+.select input{position:absolute;opacity:0}
+.select label:has(input:checked){background:var(--pink);color:#fff}
+.tip{font-size:13px;color:var(--mute);text-align:center;margin:0;max-width:400px}
+@media(prefers-reduced-motion:reduce){.puff #body,.puff .cloud{animation:none}#body{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sit-to-Fart</h1>
+  <p class="sub">A whoopee cushion with extra steps.</p>
+
+  <div class="cush" id="cush" aria-hidden="true">
+    <svg viewBox="0 0 250 200">
+      <defs>
+        <radialGradient id="g" cx="40%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#ffb3c9"/><stop offset=".45" stop-color="#ef5a8a"/><stop offset="1" stop-color="#a8204f"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="125" cy="182" rx="95" ry="10" fill="#00000055"/>
+      <g id="body">
+        <path d="M200 120c-4 6-12 8-18 6l22 34c4 6 0 12-7 10l-40-12c-6-2-8-8-4-12z" fill="#c42f63"/>
+        <ellipse cx="110" cy="105" rx="98" ry="74" fill="url(#g)"/>
+        <ellipse cx="110" cy="105" rx="70" ry="50" fill="none" stroke="#ffffff30" stroke-width="3" stroke-dasharray="4 7"/>
+        <ellipse cx="72" cy="66" rx="30" ry="14" fill="#ffffff55" transform="rotate(-25 72 66)"/>
+      </g>
+      <g class="cloud" style="transform-origin:215px 165px">
+        <circle cx="222" cy="160" r="12" fill="#c8ff5a66"/><circle cx="238" cy="150" r="9" fill="#c8ff5a55"/><circle cx="232" cy="170" r="7" fill="#c8ff5a44"/>
+      </g>
+    </svg>
+  </div>
+
+  <p class="status" id="status">Ready when you are<small>Tap Arm, then put the phone on a chair.</small></p>
+
+  <button id="arm">Arm the cushion</button>
+  <button id="test" class="ghost">Test fart</button>
+
+  <div class="panel">
+    <div class="row"><span>Sensitivity</span><b id="sensV">6</b></div>
+    <input type="range" id="sens" min="1" max="10" value="6" aria-label="Sensitivity">
+    <div class="row"><span>Jolt right now</span><span id="lvl">–</span></div>
+    <div class="meter"><i id="bar"></i><u id="mark"></u></div>
+    <div class="row"><span>Fart style</span></div>
+    <div class="select" id="style">
+      <label><input type="radio" name="st" value="random" checked>Random</label>
+      <label><input type="radio" name="st" value="squeak">Squeaker</label>
+      <label><input type="radio" name="st" value="rumble">Rumbler</label>
+    </div>
+    <div class="row"><span>Farts delivered</span><b id="count">0</b></div>
+  </div>
+
+  <p class="tip">iPhone: turn off silent mode and turn up the volume. Put the phone face-down on a soft seat, under a cushion if you can. The screen stays awake while the cushion is armed.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let ctx=null, armed=false, state='idle', base=null, samples=[], lastFire=0, wake=null, count=store.get('farts',0);
+$('count').textContent=count;
+$('sens').value=store.get('sens',6);
+
+const thr=()=>{const s=+$('sens').value;return 7.5-s*0.65}; // m/s^2 deviation needed: 6.85 (1) .. 1 (10)
+function showSens(){$('sensV').textContent=$('sens').value;$('mark').style.left=Math.min(100,thr()/8*100)+'%'}
+showSens();
+$('sens').addEventListener('input',()=>{store.set('sens',+$('sens').value);showSens()});
+
+function setStatus(t,s){$('status').innerHTML='';$('status').append(t);const sm=document.createElement('small');sm.textContent=s||'';$('status').append(sm)}
+
+/* ---------- sound: synthesised, no files ---------- */
+function audio(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}
+  if(ctx.state!=='running')ctx.resume();
+  return ctx;
+}
+function noiseBuf(c,sec){const b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+const R=(a,b)=>a+Math.random()*(b-a);
+function fart(kind){
+  const c=audio(); if(kind==='random')kind=Math.random()<.5?'squeak':'rumble';
+  const sq=kind==='squeak';
+  const dur=sq?R(.35,.9):R(.9,2.2), base=sq?R(120,190):R(55,85), t=c.currentTime+.02, N=256;
+  const freq=new Float32Array(N), amp=new Float32Array(N);
+  let ph=0, rate=R(14,28), wob=R(0,6);
+  for(let i=0;i<N;i++){
+    const x=i/(N-1), dt=dur/N;
+    rate+=R(-1.5,1.5); rate=Math.max(8,Math.min(40,rate)); ph+=2*Math.PI*rate*dt;
+    const flutter=.55+.45*Math.sin(ph);
+    const env=Math.min(1,x*18)*Math.pow(1-x,sq?.6:.35)*(x>.85&&!sq?R(.4,1):1);
+    amp[i]=Math.max(0,env*flutter*R(.8,1));
+    freq[i]=base*(1+.18*Math.sin(x*wob*6+R(-.2,.2)))*(1-(sq?-.25:.35)*x)*R(.96,1.04);
+  }
+  const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueCurveAtTime(freq,t,dur);
+  const o2=c.createOscillator(); o2.type='square'; o2.frequency.setValueCurveAtTime(freq.map(f=>f*1.01),t,dur);
+  const n=c.createBufferSource(); n.buffer=noiseBuf(c,dur+.1);
+  const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=sq?900:350; bp.Q.value=1.2;
+  const ng=c.createGain(); ng.gain.value=sq?.25:.45;
+  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=sq?1800:700; lp.Q.value=6;
+  const g=c.createGain(); g.gain.value=0; g.gain.setValueCurveAtTime(amp,t,dur);
+  const comp=c.createDynamicsCompressor(); const out=c.createGain(); out.gain.value=1.6;
+  const mix=c.createGain(); mix.gain.value=.5;
+  o.connect(mix); o2.connect(mix); n.connect(bp).connect(ng).connect(mix);
+  mix.connect(lp).connect(g).connect(comp).connect(out).connect(c.destination);
+  [o,o2,n].forEach(s=>{s.start(t);s.stop(t+dur+.05)});
+  const cu=$('cush'); cu.classList.remove('puff','flat'); void cu.offsetWidth; cu.classList.add('puff');
+  if(navigator.vibrate)navigator.vibrate([60,40,120,30,80]);
+  count++; store.set('farts',count); $('count').textContent=count;
+}
+const style=()=>document.querySelector('input[name=st]:checked').value;
+$('test').addEventListener('click',()=>{try{fart(style())}catch(e){setStatus('No sound available',String(e.message||e))}});
+
+/* ---------- sit detection ---------- */
+// Baseline = gravity vector while the phone rests on the seat.
+// A sit = a sharp deviation from that baseline (the thump plus the seat squashing and tilting).
+function onMotion(e){
+  const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
+  const v=[a.x,a.y,a.z], now=performance.now();
+  if(state==='settling'||state==='rebase'){
+    samples.push(v);
+    if(samples.length>=40){
+      base=[0,1,2].map(k=>samples.reduce((s,p)=>s+p[k],0)/samples.length);
+      samples=[]; state='watching';
+      setStatus('Armed and waiting…','Somebody sit down.');
+    }
+    return;
+  }
+  if(state!=='watching'||!base)return;
+  const dev=Math.hypot(v[0]-base[0],v[1]-base[1],v[2]-base[2]);
+  $('bar').style.width=Math.min(100,dev/8*100)+'%'; $('lvl').textContent=dev.toFixed(1)+' m/s²';
+  if(dev>thr()&&now-lastFire>2500){
+    lastFire=now; fart(style()); state='cool';
+    $('cush').classList.add('flat');
+    setStatus('Got one.','Re-arming in a moment…');
+    setTimeout(()=>{if(armed){state='rebase';samples=[]}},2500);
+  }
+}
+
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible')keepAwake()});
+
+$('arm').addEventListener('click',async()=>{
+  if(armed){
+    armed=false; state='idle'; window.removeEventListener('devicemotion',onMotion);
+    try{wake&&wake.release()}catch(e){} wake=null;
+    $('arm').textContent='Arm the cushion'; $('arm').classList.remove('armed'); $('cush').classList.remove('flat');
+    $('bar').style.width='0'; $('lvl').textContent='–';
+    setStatus('Disarmed','Tap Arm to go again.'); return;
+  }
+  audio(); // unlock sound inside the tap
+  if(!('DeviceMotionEvent' in window)){setStatus('No motion sensor here','Open this page on a phone.');return}
+  if(typeof DeviceMotionEvent.requestPermission==='function'){
+    try{const p=await DeviceMotionEvent.requestPermission(); if(p!=='granted'){setStatus('Motion access denied','Close and reopen the page in Safari, then tap Allow.');return}}
+    catch(e){setStatus('Motion access failed','This page must be opened over https.');return}
+  }
+  armed=true; keepAwake();
+  $('arm').textContent='Disarm'; $('arm').classList.add('armed');
+  window.addEventListener('devicemotion',onMotion);
+  let n=5; state='countdown';
+  const tick=()=>{
+    if(!armed)return;
+    if(n>0){setStatus('Place the phone… '+n,'Face-down on the seat, then walk away.');n--;setTimeout(tick,1000)}
+    else{state='settling';samples=[];setStatus('Calibrating…','Hold still.')}
+  };
+  tick();
+  // if no motion events ever arrive, say so
+  setTimeout(()=>{if(armed&&state==='settling'&&samples.length===0)setStatus('No motion data','This browser is not sharing the motion sensor.')},8000);
+});
+}
+</script>
+</body>
+</html>
